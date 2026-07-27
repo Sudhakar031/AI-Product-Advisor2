@@ -1,0 +1,1623 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HireKo.ai Product Advisor Version 2</title>
+  <style>
+    :root {
+      --bg: #effbea;
+      --panel: #ffffff;
+      --ink: #17202a;
+      --muted: #587061;
+      --line: #cfe8d4;
+      --brand: #16834a;
+      --brand-dark: #0f6437;
+      --accent: #ddf8e6;
+      --soft: #f7fff6;
+      --warn: #fff7ed;
+      --danger: #fff1f2;
+      --shadow: 0 18px 40px rgba(22, 131, 74, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(15, 125, 85, 0.055) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(15, 125, 85, 0.055) 1px, transparent 1px),
+        radial-gradient(circle at top left, rgba(116, 225, 148, 0.55), transparent 32%),
+        radial-gradient(circle at 90% 12%, rgba(31, 157, 91, 0.22), transparent 28%),
+        linear-gradient(135deg, #f3fff4 0%, #e8f9df 42%, #d7f3dd 100%);
+      background-size: 34px 34px, 34px 34px, auto, auto, auto;
+      position: relative;
+    }
+
+    body::before {
+      content: "HireKo.ai Product Advisor";
+      position: fixed;
+      right: -72px;
+      top: 120px;
+      z-index: -1;
+      font-size: clamp(54px, 9vw, 128px);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      color: rgba(15, 125, 85, 0.075);
+      transform: rotate(-8deg);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    header {
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px);
+    }
+
+    .topbar {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand strong { display: block; font-size: 19px; }
+    .brand span, .last-updated, .helper-text { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 22px 34px;
+      display: grid;
+      grid-template-columns: minmax(270px, 350px) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    aside, .advisor, .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    aside { padding: 16px; align-self: start; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-size: 28px; margin-bottom: 10px; }
+    h2 { font-size: 15px; margin: 18px 0 10px; }
+    h2:first-child { margin-top: 0; }
+    h3 { font-size: 14px; margin-bottom: 8px; }
+    .intro { color: var(--muted); line-height: 1.5; margin-bottom: 0; }
+
+    button, select, textarea { font: inherit; }
+
+    .notice {
+      padding: 12px 14px;
+      border: 1px solid #facc15;
+      background: #fefce8;
+      border-radius: 8px;
+      color: #713f12;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .mini-card, .source {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      background: var(--soft);
+      margin-bottom: 8px;
+    }
+
+    .mini-card strong, .source strong { display: block; color: var(--ink); margin-bottom: 3px; }
+
+    .prompt-group { display: grid; gap: 7px; margin-bottom: 12px; }
+    .prompt-label { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 8px; }
+    .prompt-chip {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: 12px;
+    }
+    .prompt-chip:hover { border-color: var(--brand); background: var(--accent); }
+
+    .advisor {
+      min-height: 730px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .advisor-head {
+      padding: 22px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    select, textarea {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+    }
+    select { padding: 10px; width: 100%; }
+
+    .selected-context {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--soft);
+      padding: 6px 9px;
+    }
+
+    .chat-window {
+      padding: 22px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(242, 255, 239, 0.94) 100%),
+        radial-gradient(circle at top right, rgba(190, 248, 205, 0.5), transparent 30%);
+    }
+
+    .empty-state {
+      border: 1px dashed var(--line);
+      background: rgba(255,255,255,0.7);
+      border-radius: 8px;
+      padding: 18px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .message-row { display: flex; width: 100%; }
+    .message-row.user { justify-content: flex-end; }
+    .message-row.assistant { justify-content: flex-start; }
+
+    .message {
+      max-width: min(780px, 92%);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 13px 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .message.user { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .message.assistant { background: #fbfff8; color: #263241; }
+    .message.thinking { color: var(--muted); font-style: italic; }
+
+    .response-card {
+      max-width: min(860px, 96%);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .response-title {
+      padding: 14px 16px;
+      background: var(--accent);
+      border-bottom: 1px solid var(--line);
+      font-weight: 800;
+    }
+    .section-block { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .section-block:last-child { border-bottom: 0; }
+    .section-block h3 { margin: 0 0 8px; color: var(--brand-dark); }
+    .section-block ul { margin: 0; padding-left: 18px; }
+    .section-block li { margin-bottom: 6px; }
+    .confidence-high { background: #ecfdf3; }
+    .confidence-medium { background: #fffbeb; }
+    .confidence-low { background: #fff1f2; }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--soft);
+      padding: 10px;
+    }
+    summary { cursor: pointer; font-weight: 800; color: var(--brand-dark); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+    th { background: var(--accent); }
+
+    .composer {
+      padding: 16px 22px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      background: var(--panel);
+    }
+
+    .composer textarea {
+      min-height: 50px;
+      max-height: 140px;
+      resize: vertical;
+      padding: 12px;
+      line-height: 1.45;
+    }
+
+    .action-btn, .send-btn {
+      border: 0;
+      border-radius: 8px;
+      background: var(--brand);
+      color: #fff;
+      padding: 0 16px;
+      cursor: pointer;
+      min-width: 96px;
+      font-weight: 700;
+    }
+    .action-btn.secondary { background: #e5f6e8; color: var(--brand-dark); border: 1px solid var(--line); }
+    .action-btn:hover, .send-btn:hover { background: var(--brand-dark); color: #fff; }
+    .send-btn:disabled { background: #98a2b3; cursor: not-allowed; }
+
+    .error-text { color: #b42318; font-size: 13px; padding: 0 22px 12px; display: none; }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+      .controls, .composer { grid-template-columns: 1fr; }
+      .send-btn, .action-btn { min-height: 44px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <strong>HireKo.ai Product Advisor Version 2</strong>
+        <span>Research-driven internal decision-support prototype</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="notice">This prototype uses structured internship research. Recommendations should be validated before making final business decisions.</div>
+
+      <h2>Advisor capabilities</h2>
+      <div class="mini-card"><strong>Evidence-based answers</strong>Every response includes evidence, risks, confidence, and sources.</div>
+      <div class="mini-card"><strong>Audience-specific logic</strong>Answers change for leadership, product, sales, marketing, and engineering.</div>
+      <div class="mini-card"><strong>Decision modes</strong>Use comparison, SWOT, battle card, roadmap, user story, and prioritization modes.</div>
+
+      <h2>Product roadmap</h2>
+      <div class="source"><strong>Now</strong>Candidate guidance, self-scheduling, sales battlecards, and evidence labels.</div>
+      <div class="source"><strong>Next</strong>Identity verification, anonymous interviews, structured rubrics, and recruiting analytics.</div>
+      <div class="source"><strong>Later</strong>AI sourcing, coding assessments, competitor monitoring, and customer feedback intelligence.</div>
+
+      <h2>Prompt library</h2>
+      <p class="helper-text">Click a prompt or type your own question.</p>
+      <div id="promptLibrary"></div>
+    </aside>
+
+    <section class="advisor">
+      <div class="advisor-head">
+        <div>
+          <h1>Ask the Product Advisor</h1>
+          <p class="intro">Ask strategic questions about HireKo.ai, competitors, product gaps, positioning, trends, roadmap, or implementation. This is a research-driven prototype, not a live AI model.</p>
+        </div>
+
+        <div class="controls">
+          <label>Audience
+            <select id="audience">
+              <option>Leadership</option>
+              <option>Product</option>
+              <option>Sales</option>
+              <option>Marketing</option>
+              <option>Engineering</option>
+            </select>
+          </label>
+          <label>Competitor
+            <select id="competitor">
+              <option>Any competitor</option>
+              <option>HireVue</option>
+              <option>Talview</option>
+              <option>Interviewing.io</option>
+              <option>Spark Hire</option>
+              <option>Recruit41</option>
+              <option>Coderbyte</option>
+            </select>
+          </label>
+          <label>Response mode
+            <select id="mode">
+              <option>General Strategic Answer</option>
+              <option>Competitor Comparison</option>
+              <option>Feature Gap Analysis</option>
+              <option>SWOT Analysis</option>
+              <option>Sales Battle Card</option>
+              <option>Feature Prioritization</option>
+              <option>Now / Next / Later Roadmap</option>
+              <option>Marketing Positioning</option>
+              <option>User Story</option>
+              <option>Executive Summary</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="selected-context" id="selectedContext"></div>
+      </div>
+
+      <div class="chat-window" id="chatWindow" aria-live="polite"></div>
+      <div class="error-text" id="errorText">Please enter a question before sending.</div>
+
+      <form class="composer" id="chatForm">
+        <textarea id="chatInput" aria-label="Ask the product advisor" placeholder="Ask about competitors, roadmap, feature gaps, SWOT, sales positioning, or user stories."></textarea>
+        <button class="send-btn" id="sendBtn" type="submit">Send</button>
+        <button class="action-btn secondary" id="clearBtn" type="button">Clear</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const research = {
+      companies: [
+        {
+          company: "HireKo.ai",
+          overview: "HireKo.ai is the focal company for this prototype. The research frames it as an AI recruiting product with opportunities to strengthen candidate guidance, product intelligence, and decision support.",
+          targetMarket: "Recruiting teams, leadership, product, sales, marketing, and engineering stakeholders evaluating hiring workflow improvements.",
+          coreCapabilities: ["AI recruiting workflow support", "candidate evaluation focus", "product advisor prototype"],
+          pricingApproach: "Unknown",
+          strengths: ["research-backed product direction", "candidate guidance opportunity", "cross-functional advisor use case", "ability to connect competitor intelligence to roadmap decisions"],
+          weaknesses: ["needs live data integrations for production", "current prototype is rule-based", "some competitor details require verification"],
+          aiCapabilities: ["research-driven recommendation logic", "question intent detection in prototype"],
+          candidateExperience: ["candidate guidance assistant identified as original improvement idea", "navigation and first-time user support gap observed"],
+          recruiterExperience: ["faster access to competitor positioning", "roadmap recommendations", "sales and product decision support"],
+          integrations: [],
+          differentiators: ["internal product intelligence layer", "evidence-backed recommendations", "audience-specific outputs"],
+          observations: ["The advisor should turn static research into a reusable decision-support resource."],
+          sources: [{ label: "HireKo product research", type: "internal research", quality: "strong" }, { label: "HireKo product-gap analysis", type: "internal analysis", quality: "strong" }],
+          lastUpdated: "2026-07-16",
+          verificationStatus: "Internship research synthesis"
+        },
+        {
+          company: "HireVue",
+          overview: "HireVue is used as a benchmark for video interviewing, structured assessment, and skill validation.",
+          targetMarket: "Enterprise and mid-market hiring teams seeking interview and assessment workflows.",
+          coreCapabilities: ["video interviewing", "game-based skill assessments", "structured interview guides", "assessment analytics"],
+          pricingApproach: "Unknown",
+          strengths: ["assessment depth", "enterprise buyer familiarity", "structured workflows", "skill validation"],
+          weaknesses: ["candidate pressure risk", "may feel heavier for teams seeking simple workflows", "not positioned as an internal product strategy advisor"],
+          aiCapabilities: ["AI-assisted interviewing and assessment signals observed in research"],
+          candidateExperience: ["skill-based assessment can surface talent beyond resumes", "game-like challenges may reduce formal interview pressure when designed well"],
+          recruiterExperience: ["structured assessments and repeatable interview workflows"],
+          integrations: ["ATS integrations mentioned generally; specific vendors not verified in this prototype"],
+          differentiators: ["game-based assessment benchmark", "enterprise assessment maturity"],
+          observations: ["Useful source for roadmap ideas around real skill validation."],
+          sources: [{ label: "HireVue competitor research", type: "competitor research", quality: "strong" }, { label: "Market trend notes", type: "market research", quality: "supporting" }],
+          lastUpdated: "2026-07-16",
+          verificationStatus: "Verified from internship research; specific integrations and pricing unknown"
+        },
+        {
+          company: "Talview",
+          overview: "Talview is used as a benchmark for remote hiring integrity, proctoring, and identity verification.",
+          targetMarket: "Organizations needing remote assessments, interview integrity, and candidate verification.",
+          coreCapabilities: ["identity verification", "AI proctoring", "secure assessments", "candidate verification", "interview proctoring"],
+          pricingApproach: "Unknown",
+          strengths: ["anti-cheat proctoring", "identity verification", "remote hiring trust", "multi-layer verification"],
+          weaknesses: ["trust features can feel invasive without clear consent", "candidate experience risk if verification is poorly explained", "not mainly a sourcing platform"],
+          aiCapabilities: ["AI proctoring and verification capabilities observed in research"],
+          candidateExperience: ["requires transparent communication to avoid trust concerns"],
+          recruiterExperience: ["supports confidence in remote candidate authenticity"],
+          integrations: [],
+          differentiators: ["remote integrity and verification benchmark"],
+          observations: ["Important as AI deepfakes and proxy candidates become remote hiring risks."],
+          sources: [{ label: "Talview demo research", type: "competitor research", quality: "strong" }, { label: "Market trend notes", type: "market research", quality: "supporting" }],
+          lastUpdated: "2026-07-16",
+          verificationStatus: "Verified from internship research; pricing and customer claims unknown"
+        },
+        {
+          company: "Spark Hire",
+          overview: "Spark Hire is used as a benchmark for video interviewing, scheduling, and recruiter workflow convenience.",
+          targetMarket: "Recruiting teams seeking easier interview scheduling and video interview workflows.",
+          coreCapabilities: ["candidate self-scheduling", "automatic time zone sync", "one-way video interviews", "workflow reporting"],
+          pricingApproach: "Unknown",
+          strengths: ["reduces scheduling friction", "simplifies interview logistics", "helps lean recruiting teams move faster"],
+          weaknesses: ["scheduling is a workflow feature, not full product intelligence", "less differentiated in deep assessment and sourcing"],
+          aiCapabilities: ["Unknown"],
+          candidateExperience: ["candidate self-scheduling reduces back-and-forth and time zone confusion"],
+          recruiterExperience: ["less manual coordination and fewer email loops"],
+          integrations: [],
+          differentiators: ["scheduling convenience benchmark"],
+          observations: ["Strong near-term roadmap reference because it improves visible workflow pain."],
+          sources: [{ label: "Spark Hire competitor research", type: "competitor research", quality: "strong" }],
+          lastUpdated: "2026-07-16",
+          verificationStatus: "Verified from internship research; pricing and integrations unknown"
+        },
+        {
+          company: "Recruit41",
+          overview: "Recruit41 is used as a benchmark for AI-powered candidate sourcing.",
+          targetMarket: "Recruiting teams seeking candidate discovery and matching before assessment.",
+          coreCapabilities: ["AI-powered candidate sourcing", "role-to-candidate matching", "top-of-funnel discovery"],
+          pricingApproach: "Unknown",
+          strengths: ["expands beyond evaluation", "helps find candidates before they apply", "supports end-to-end platform direction"],
+          weaknesses: ["sourcing quality depends on data access", "requires careful outreach and consent workflows", "less focused on structured interviews in current research"],
+          aiCapabilities: ["AI sourcing and matching observed in research"],
+          candidateExperience: ["Unknown"],
+          recruiterExperience: ["can expand top-of-funnel candidate pool"],
+          integrations: [],
+          differentiators: ["AI sourcing benchmark"],
+          observations: ["Useful later-stage roadmap item because it needs stronger data and integration support."],
+          sources: [{ label: "Recruit41 competitor research", type: "competitor research", quality: "strong" }],
+          lastUpdated: "2026-07-16",
+          verificationStatus: "Internship research; more verified detail required"
+        },
+        {
+          company: "Interviewing.io",
+          overview: "Interviewing.io is used as a benchmark for anonymous technical interviewing and bias reduction.",
+          targetMarket: "Technical hiring teams and diversity-focused organizations.",
+          coreCapabilities: ["anonymous interview mode", "technical interviews", "skill-first evaluation"],
+          pricingApproach: "Unknown",
+          strengths: ["anonymous interviews", "bias reduction narrative", "skill-first evaluation"],
+          weaknesses: ["best fit may be narrower for technical interviews", "requires process change for teams", "not a complete recruiting suite in this research"],
+          aiCapabilities: ["Unknown"],
+          candidateExperience: ["removes name, face, and background signals to focus on skills"],
+          recruiterExperience: ["supports fairer evaluation practices"],
+          integrations: [],
+          differentiators: ["anonymous interview benchmark"],
+          observations: ["Strong reference for diversity and fairness positioning."],
+          sources: [{ label: "Interviewing.io competitor research", type: "competitor research", quality: "strong" }],
+          lastUpdated: "2026-07-16",
+          verificationStatus: "Internship research; pricing and integrations unknown"
+        },
+        {
+          company: "Coderbyte",
+          overview: "Coderbyte is used as a benchmark for coding assessments and technical screening.",
+          targetMarket: "Technical recruiting teams evaluating developer skills.",
+          coreCapabilities: ["coding assessments", "technical challenges", "automated scoring", "real-time coding interviews"],
+          pricingApproach: "Unknown",
+          strengths: ["technical screening depth", "developer skill validation", "coding assessment workflows"],
+          weaknesses: ["technical focus is narrower than full recruiting strategy", "assessment libraries can become commoditized", "candidate experience depends on test design"],
+          aiCapabilities: ["AI analysis and screening signals observed in research"],
+          candidateExperience: ["practical challenges can validate skills when role-relevant"],
+          recruiterExperience: ["structured technical evaluation and scoring"],
+          integrations: [],
+          differentiators: ["technical assessment benchmark"],
+          observations: ["Useful roadmap reference for engineering hiring use cases."],
+          sources: [{ label: "Coderbyte competitor research", type: "competitor research", quality: "strong" }],
+          lastUpdated: "2026-07-16",
+          verificationStatus: "Verified from internship research; pricing and specific integrations unknown"
+        }
+      ],
+      marketTrends: [
+        { trend: "AI recruiting tools are moving from single workflow automation to decision support.", source: "Market trend notes", quality: "strong" },
+        { trend: "Remote hiring increases the need for identity verification and anti-cheat controls.", source: "Market trend notes", quality: "strong" },
+        { trend: "Candidate experience is becoming a product differentiator.", source: "HireKo product-gap analysis", quality: "strong" },
+        { trend: "Skill-based assessments and structured evaluation are becoming expected capabilities.", source: "Market trend notes", quality: "supporting" }
+      ],
+      roadmap: [
+        { feature: "AI candidate guidance assistant", category: "candidate experience", customerValue: 5, strategicValue: 5, evidenceStrength: 5, effort: 3, risk: 2, why: "Observed HireKo gap and original product idea; improves first-time user guidance.", sources: ["HireKo product-gap analysis", "HireKo product research"] },
+        { feature: "Candidate self-scheduling with time zone sync", category: "workflow automation", customerValue: 5, strategicValue: 4, evidenceStrength: 4, effort: 3, risk: 2, why: "Spark Hire shows scheduling friction is a clear workflow pain.", sources: ["Spark Hire competitor research"] },
+        { feature: "Sales battlecards and advisor evidence labels", category: "go-to-market", customerValue: 4, strategicValue: 5, evidenceStrength: 4, effort: 2, risk: 1, why: "Supports sales positioning and makes recommendations more trustworthy.", sources: ["HireKo product research", "Market trend notes"] },
+        { feature: "Identity verification and anti-cheat proctoring", category: "trust", customerValue: 5, strategicValue: 5, evidenceStrength: 4, effort: 5, risk: 4, why: "Talview research shows integrity is important for remote hiring.", sources: ["Talview demo research", "Market trend notes"] },
+        { feature: "Anonymous interview mode", category: "fairness", customerValue: 4, strategicValue: 4, evidenceStrength: 4, effort: 3, risk: 3, why: "Interviewing.io shows bias reduction can be a differentiator.", sources: ["Interviewing.io competitor research"] },
+        { feature: "AI-powered candidate sourcing", category: "sourcing", customerValue: 5, strategicValue: 5, evidenceStrength: 3, effort: 5, risk: 4, why: "Recruit41 research shows opportunity to expand from evaluation into discovery.", sources: ["Recruit41 competitor research"] },
+        { feature: "Coding assessments", category: "technical screening", customerValue: 4, strategicValue: 3, evidenceStrength: 4, effort: 4, risk: 3, why: "Coderbyte shows technical hiring depth is valuable for engineering roles.", sources: ["Coderbyte competitor research"] }
+      ]
+    };
+
+    const audiences = {
+      Leadership: "strategic value, market opportunity, competitive risk, and investment priority",
+      Product: "product gaps, user problems, feature prioritization, and success metrics",
+      Sales: "competitive positioning, objection handling, battle-card messaging, and customer value",
+      Marketing: "messaging, differentiators, market trends, and campaign ideas",
+      Engineering: "technical requirements, dependencies, implementation complexity, security, and scalability risks"
+    };
+
+    const promptLibrary = {
+      Leadership: ["What are the top 3 biggest market opportunities for HireKo.ai?", "What competitive risks should we monitor?", "Generate a SWOT analysis for HireKo.ai."],
+      Product: ["What should HireKo.ai build next?", "Prioritize candidate-experience improvements.", "Create a Now / Next / Later roadmap."],
+      Sales: ["How should we respond to customers comparing us to HireVue?", "Create a sales battle card against Talview.", "What objections might buyers raise against HireKo.ai?"],
+      Marketing: ["Generate marketing positioning for HireKo.ai.", "What differentiators should marketing emphasize?", "What AI recruiting trends should we mention?"],
+      Engineering: ["What technical dependencies exist for identity verification?", "What information is missing from our Recruit41 research?", "Estimate implementation risk for AI sourcing."]
+    };
+
+    const chatWindow = document.getElementById("chatWindow");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const errorText = document.getElementById("errorText");
+    const audienceSelect = document.getElementById("audience");
+    const competitorSelect = document.getElementById("competitor");
+    const modeSelect = document.getElementById("mode");
+    const selectedContext = document.getElementById("selectedContext");
+    const promptLibraryNode = document.getElementById("promptLibrary");
+
+    let lastAnswerText = "";
+
+    function normalize(text) {
+      return text.toLowerCase().replace(/[^a-z0-9\s/.]/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    function detectCompetitor(question, selectedCompetitor) {
+      if (selectedCompetitor !== "Any competitor") return selectedCompetitor;
+      const normalized = normalize(question);
+      const match = research.companies.find((item) => item.company !== "HireKo.ai" && normalized.includes(item.company.toLowerCase()));
+      return match ? match.company : "Any competitor";
+    }
+
+    function detectIntent(question, selectedMode) {
+      const q = normalize(question);
+      if (q === "hi" || q === "hello" || q === "hey" || q.includes("good morning") || q.includes("good afternoon")) return "Greeting";
+      if (q.includes("market opportunit") || q.includes("biggest opportunit") || q.includes("top 3")) return "Market Opportunities";
+      if (q.includes("competitive risk") || q.includes("risks should we monitor") || q.includes("threats should we monitor")) return "Competitive Risks";
+      if ((q.includes("respond") || q.includes("response")) && q.includes("customer") && q.includes("hirevue")) return "HireVue Customer Response";
+      if (q.includes("should not") || q.includes("not consider") || q.includes("avoid") || q.includes("do not build") || q.includes("dont build") || q.includes("don't build")) return "Features To Avoid";
+      if (q.includes("should need to adapt") || q.includes("need to adapt") || q.includes("should adapt") || q.includes("should adopt") || q.includes("should build") || q.includes("build next") || q.includes("product improvement") || q.includes("feature should") || q.includes("features should")) return "Recommended Product Improvements";
+      if (q.includes("battle")) return "Sales Battle Card";
+      if (q.includes("swot")) return "SWOT Analysis";
+      if (q.includes("roadmap") || q.includes("now next later")) return "Now / Next / Later Roadmap";
+      if (q.includes("prioritize") || q.includes("priority")) return "Feature Prioritization";
+      if (q.includes("gap") || q.includes("missing")) return "Feature Gap Analysis";
+      if (q.includes("compare") || q.includes("versus") || q.includes("against")) return "Competitor Comparison";
+      if (q.includes("advantage") || q.includes("differentiat") || q.includes("why hireko") || q.includes("where hireko wins")) return "Competitive Advantages";
+      if (q.includes("enterprise") || q.includes("strongest competitor") || q.includes("strongest for enterprise")) return "Enterprise Competitor";
+      if (q.includes("industry standard") || q.includes("table stake") || q.includes("standard feature") || q.includes("becoming standard")) return "Industry Standards";
+      if (q.includes("trend") || q.includes("future") || q.includes("emerging")) return "Industry Trends";
+      if (q.includes("objection") || q.includes("customer ask") || q.includes("buyer ask")) return "Sales Objections";
+      if (q.includes("implement") || q.includes("technical") || q.includes("engineering") || q.includes("dependency")) return "Implementation Guidance";
+      if (q.includes("story")) return "User Story";
+      if (q.includes("marketing") || q.includes("positioning")) return "Marketing Positioning";
+      if (q.includes("executive")) return "Executive Summary";
+      if (selectedMode !== "General Strategic Answer") return selectedMode;
+      return "General Strategic Answer";
+    }
+
+    function detectTopics(question) {
+      const q = normalize(question);
+      const topics = [];
+      const map = {
+        assessment: ["assessment", "skill", "coding", "game"],
+        trust: ["identity", "proctor", "cheat", "verification", "deepfake"],
+        scheduling: ["schedule", "timezone", "time zone"],
+        sourcing: ["source", "sourcing", "candidate discovery"],
+        fairness: ["anonymous", "bias", "diversity", "fair"],
+        roadmap: ["roadmap", "feature", "build", "next"],
+        messaging: ["marketing", "message", "positioning", "sales"]
+      };
+      Object.entries(map).forEach(([topic, words]) => {
+        if (words.some((word) => q.includes(word))) topics.push(topic);
+      });
+      return topics.length ? topics : ["strategy"];
+    }
+
+    function isInAdvisorScope(question) {
+      const q = normalize(question);
+      if (q === "hi" || q === "hello" || q === "hey" || q.includes("good morning") || q.includes("good afternoon")) {
+        return true;
+      }
+
+      const researchedNames = [
+        "hireko", "hireko.ai", "hirevue", "talview", "spark hire", "recruit41", "interviewing.io", "interviewing io", "coderbyte"
+      ];
+      const recruitingTerms = [
+        "recruit", "recruiting", "hiring", "candidate", "interview", "talentcast", "talent", "assessment", "proctor",
+        "identity", "verification", "sourcing", "screening", "resume", "ats", "skill", "skills", "coding", "sales",
+        "marketing", "leadership", "engineering", "product", "roadmap", "competitor", "competition", "market trend",
+        "trend", "strategy", "positioning", "battle card", "swot", "feature", "gap", "opportunity", "risk",
+        "recruitment technology", "hr tech", "hrtech", "remote hiring"
+      ];
+
+      return [...researchedNames, ...recruitingTerms].some((term) => q.includes(term));
+    }
+
+    function audienceAdvice(audience, type) {
+      const advice = {
+        "Market Opportunities": {
+          Leadership: ["Decide which opportunity deserves investment this quarter.", "Use opportunity size, enterprise value, and competitive urgency as decision filters."],
+          Product: ["Convert each opportunity into a discovery theme, MVP scope, and success metric.", "Validate with candidate and recruiter workflow pain before building."],
+          Sales: ["Turn the opportunities into buyer pain stories for discovery calls.", "Ask prospects which workflow problem is most urgent: candidate experience, trust, scheduling, or sourcing."],
+          Marketing: ["Build messaging around the highest-confidence opportunity first.", "Use campaign themes like candidate experience, hiring trust, and practical recruiting intelligence."],
+          Engineering: ["Estimate data, integration, privacy, and workflow complexity before roadmap commitment.", "Start with lower-risk prototypes before trust or sourcing automation."]
+        },
+        "Competitive Risks": {
+          Leadership: ["Monitor category ownership risk and decide where HireKo.ai must differentiate.", "Review risks monthly because competitor capabilities can change quickly."],
+          Product: ["Translate each risk into a product gap or validation question.", "Prioritize gaps that affect enterprise trust, candidate completion, or sales objections."],
+          Sales: ["Prepare objection responses for assessment depth, verification, scheduling, sourcing, and technical testing.", "Avoid overclaiming where competitor evidence is stronger."],
+          Marketing: ["Clarify the category narrative so HireKo.ai is not seen as a generic interview tool.", "Watch competitor messaging for shifts toward AI decision support."],
+          Engineering: ["Track risks that require platform architecture: verification, integrations, analytics, monitoring, and data governance.", "Flag high-effort capabilities before they become sales commitments."]
+        },
+        "HireVue Customer Response": {
+          Leadership: ["Position HireVue as the assessment benchmark, then show where HireKo.ai can own decision support and candidate guidance.", "Do not compete on unsupported claims such as pricing or customers."],
+          Product: ["Use HireVue comparison to identify product gaps in skill validation and structured assessment.", "Prioritize candidate guidance and evidence-backed recommendations as the near-term differentiator."],
+          Sales: ["Acknowledge HireVue's strength in assessments, then redirect to HireKo.ai's guided decision-support value.", "Ask what the customer needs most: skill validation, candidate experience, faster decisions, or internal product intelligence."],
+          Marketing: ["Avoid attacking HireVue directly; message HireKo.ai as a more guided, research-backed recruiting intelligence experience.", "Create comparison copy around clarity, speed, and candidate support."],
+          Engineering: ["Treat assessment parity as a larger build path and start with data-backed advisor features first.", "Scope assessment features separately from the internal advisor prototype."]
+        }
+      };
+      return advice[type][audience] || advice[type].Leadership;
+    }
+
+    function audienceFocusLine(audience, type) {
+      const focus = {
+        "Market Opportunities": {
+          Leadership: "Leadership lens: choose the opportunity with the strongest strategic upside and lowest risk of distraction.",
+          Product: "Product lens: translate each opportunity into a user problem, MVP scope, and measurable success metric.",
+          Sales: "Sales lens: turn each opportunity into discovery questions and buyer pain points.",
+          Marketing: "Marketing lens: convert the opportunities into clear campaign themes and differentiator messaging.",
+          Engineering: "Engineering lens: separate quick prototypes from features that need data, privacy, integrations, or security review."
+        },
+        "Competitive Risks": {
+          Leadership: "Leadership lens: monitor which competitors could own the category narrative before HireKo.ai does.",
+          Product: "Product lens: convert each competitive risk into a roadmap gap or validation question.",
+          Sales: "Sales lens: prepare objection handling before customers bring up stronger competitor capabilities.",
+          Marketing: "Marketing lens: clarify HireKo.ai's category position so competitors do not define the story.",
+          Engineering: "Engineering lens: identify which risks require architecture, data governance, integrations, or security work."
+        },
+        "HireVue Customer Response": {
+          Leadership: "Leadership lens: treat HireVue as an assessment benchmark while keeping HireKo.ai focused on decision-support differentiation.",
+          Product: "Product lens: use HireVue comparisons to identify assessment gaps without losing focus on candidate guidance and advisor value.",
+          Sales: "Sales lens: acknowledge HireVue's assessment strength, then redirect to HireKo.ai's guided decision-support story.",
+          Marketing: "Marketing lens: avoid attacking HireVue and instead communicate HireKo.ai's practical recruiting intelligence angle.",
+          Engineering: "Engineering lens: do not promise assessment parity before sizing the technical work and data requirements."
+        }
+      };
+      return focus[type][audience] || focus[type].Leadership;
+    }
+
+    function scoreRecord(record, competitor, topics, question) {
+      let score = 0;
+      const text = normalize([
+        record.company,
+        record.overview,
+        record.targetMarket,
+        record.coreCapabilities.join(" "),
+        record.strengths.join(" "),
+        record.weaknesses.join(" "),
+        record.differentiators.join(" "),
+        record.observations.join(" ")
+      ].join(" "));
+      if (competitor !== "Any competitor" && record.company === competitor) score += 5;
+      topics.forEach((topic) => { if (text.includes(topic)) score += 2; });
+      normalize(question).split(" ").forEach((word) => { if (word.length > 4 && text.includes(word)) score += 0.4; });
+      if (record.company === "HireKo.ai") score += 2;
+      return score;
+    }
+
+    function retrieveEvidence(question, competitor, topics) {
+      const records = research.companies
+        .map((record) => ({ record, score: scoreRecord(record, competitor, topics, question) }))
+        .filter((item) => item.score > 1)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3)
+        .map((item) => item.record);
+
+      const trends = research.marketTrends.filter((trend) =>
+        topics.some((topic) => normalize(trend.trend).includes(topic)) || topics.includes("strategy")
+      ).slice(0, 2);
+
+      return { records, trends };
+    }
+
+    function calculateConfidence(evidence) {
+      const strongSources = new Set();
+      evidence.records.forEach((record) => record.sources.forEach((source) => {
+        if (source.quality === "strong") strongSources.add(source.label);
+      }));
+      evidence.trends.forEach((trend) => {
+        if (trend.quality === "strong") strongSources.add(trend.source);
+      });
+
+      if (strongSources.size >= 2) return { level: "High Confidence", className: "confidence-high", reason: "Supported by two or more relevant research records." };
+      if (strongSources.size === 1) return { level: "Medium Confidence", className: "confidence-medium", reason: "Supported by one strong source, with limited additional evidence." };
+      return { level: "Low Confidence", className: "confidence-low", reason: "Evidence is incomplete or indirect. More verified research is required." };
+    }
+
+    function sourceList(evidence) {
+      const sources = [];
+      evidence.records.forEach((record) => record.sources.forEach((source) => sources.push(`${source.label} (${record.company})`)));
+      evidence.trends.forEach((trend) => sources.push(`${trend.source} (${trend.trend})`));
+      return Array.from(new Set(sources));
+    }
+
+    function hasUnsupportedAsk(question) {
+      const q = normalize(question);
+      return ["price", "pricing", "cost", "customer", "market share", "certification", "soc 2", "iso", "revenue"].some((term) => q.includes(term));
+    }
+
+    function roadmapCategory(item) {
+      if (item.effort <= 3 && item.customerValue >= 4 && item.risk <= 2) return "Now";
+      if (item.effort <= 4 && item.risk <= 3) return "Next";
+      return "Later";
+    }
+
+    function priorityScore(item) {
+      return (item.customerValue * 2) + (item.strategicValue * 2) + item.evidenceStrength - item.effort - item.risk;
+    }
+
+    function makeBaseResponse(context, evidence, confidence) {
+      const { question, audience, competitor, intent, topics } = context;
+      const competitorText = competitor === "Any competitor" ? "the competitive landscape" : competitor;
+      const primary = evidence.records[0];
+
+      return {
+        title: intent,
+        summary: `For ${audience}, this answer focuses on ${audiences[audience]}. Based on the available research, HireKo.ai should evaluate ${competitorText} through the lens of ${topics.join(", ")}.`,
+        findings: [
+          primary ? `${primary.company}: ${primary.overview}` : "No strong matching competitor record was found.",
+          "HireKo.ai should prioritize recommendations that are directly supported by internal research, competitor research, or market trend notes.",
+          hasUnsupportedAsk(question) ? "The question asks for information such as pricing, customers, certifications, or market share. That information is not verified in this research object." : "No unsupported pricing, customer, certification, or market-share claims are required for this answer."
+        ],
+        evidence: [
+          ...evidence.records.map((record) => `${record.company}: strengths include ${record.strengths.join(", ")}. Weaknesses or gaps include ${record.weaknesses.join(", ")}.`),
+          ...evidence.trends.map((trend) => `Trend: ${trend.trend}`)
+        ],
+        actions: [
+          "Validate the recommendation with product, sales, and customer feedback before final decisions.",
+          "Keep source labels attached to recommendations so reviewers can see why each suggestion exists.",
+          "Do not claim unknown pricing, integrations, customers, certifications, statistics, or market share."
+        ],
+        risks: [
+          "The prototype is based on structured internship research, not live competitor monitoring.",
+          "Some competitor details are marked Unknown and need verification before production use.",
+          "Rule-based matching may miss nuance that a production AI/RAG system could handle."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function greetingResponse(audience) {
+      return {
+        title: "Hi there",
+        summary: `Hi there, how can I help? You can ask me about competitors, roadmap ideas, market opportunities, risks, sales positioning, or product improvements for HireKo.ai.`,
+        findings: [
+          `Selected audience: ${audience}. I will tailor answers for ${audiences[audience]}.`,
+          "Try asking: What are the top 3 biggest market opportunities for HireKo.ai?",
+          "Try asking: What competitive risks should we monitor?",
+          "Try asking: How should we respond to customers comparing us to HireVue?"
+        ],
+        evidence: ["No research evidence is needed for a greeting."],
+        actions: ["Type a question in the chat box.", "Choose an audience, competitor, or response mode if you want a specific style."],
+        risks: ["None. This is only a greeting response."],
+        confidence: { level: "High Confidence", className: "confidence-high", reason: "Greeting does not require external evidence." },
+        sources: ["System greeting behavior"]
+      };
+    }
+
+    function marketOpportunitiesResponse(context, evidence, confidence) {
+      const audienceItems = audienceAdvice(context.audience, "Market Opportunities");
+      return {
+        title: "Top 3 Market Opportunities",
+        summary: `The top 3 market opportunities for HireKo.ai are candidate experience guidance, remote hiring trust, and connected recruiting intelligence. For ${context.audience}, the focus should be ${audiences[context.audience]}.`,
+        findings: [
+          audienceFocusLine(context.audience, "Market Opportunities"),
+          "1. Candidate guidance assistant: first-time candidates need clearer help through setup, navigation, and interview completion.",
+          "2. Trust and integrity layer: Talview shows the market need for identity verification, proctoring, and anti-cheat controls in remote hiring.",
+          "3. Recruiting intelligence layer: competitors specialize in separate areas, so HireKo.ai can differentiate by connecting research, recommendations, roadmap, and sales positioning."
+        ],
+        evidence: [
+          "HireKo product-gap analysis supports candidate guidance as an original improvement idea.",
+          "Talview research supports the importance of identity verification and remote hiring integrity.",
+          "Market trend notes show AI recruiting is moving from task automation toward decision support."
+        ],
+        actions: [
+          ...audienceItems,
+          "Start with candidate guidance because it is high value and easier to prototype than sourcing or proctoring.",
+          "Validate trust features with enterprise buyers before building high-complexity verification workflows."
+        ],
+        risks: [
+          "AI sourcing and proctoring are higher-effort opportunities that need more data, privacy review, and engineering validation.",
+          "Do not claim market size or revenue potential without verified market data."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function competitiveRisksResponse(context, evidence, confidence) {
+      const audienceItems = audienceAdvice(context.audience, "Competitive Risks");
+      return {
+        title: "Competitive Risks To Monitor",
+        summary: `HireKo.ai should monitor category ownership risks across assessment, verification, scheduling, sourcing, fairness, and technical screening. For ${context.audience}, this should guide ${audiences[context.audience]}.`,
+        findings: [
+          audienceFocusLine(context.audience, "Competitive Risks"),
+          "HireVue risk: buyers may see HireVue as stronger for structured assessments and skill validation.",
+          "Talview risk: remote hiring integrity, identity verification, and anti-cheat controls may become enterprise expectations.",
+          "Spark Hire risk: scheduling and interview logistics can become table-stakes features.",
+          "Recruit41 risk: AI sourcing could make evaluation-only products feel incomplete.",
+          "Coderbyte and Interviewing.io risk: technical screening and anonymous interviewing can shape buyer expectations around skill and fairness."
+        ],
+        evidence: [
+          "HireVue research supports assessment depth as a competitive benchmark.",
+          "Talview research supports verification and proctoring as trust benchmarks.",
+          "Spark Hire, Recruit41, Coderbyte, and Interviewing.io research show expansion opportunities beyond evaluation."
+        ],
+        actions: [
+          ...audienceItems,
+          "Create a monthly competitor monitoring checklist.",
+          "Turn each risk into either a roadmap item, sales objection response, or messaging point."
+        ],
+        risks: [
+          "Competitor data can become outdated quickly without release-note tracking.",
+          "Feature parity is not always the right answer; HireKo.ai should choose where to differentiate."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function hireVueCustomerResponse(context, evidence, confidence) {
+      const audienceItems = audienceAdvice(context.audience, "HireVue Customer Response");
+      return {
+        title: "Customer Response: HireKo.ai Compared With HireVue",
+        summary: `When customers compare HireKo.ai with HireVue, respond by respecting HireVue's strength in assessments while positioning HireKo.ai around guided, evidence-backed recruiting decision support.`,
+        findings: [
+          audienceFocusLine(context.audience, "HireVue Customer Response"),
+          "Acknowledge: HireVue is a strong benchmark for video interviewing, structured assessments, and skill validation.",
+          "Differentiate: HireKo.ai can focus on candidate guidance, internal product intelligence, roadmap recommendations, and cross-functional decision support.",
+          "Clarify fit: if the customer mainly needs deep assessment maturity, HireVue may be the stronger benchmark; if they need faster strategic clarity and candidate workflow improvement, HireKo.ai has a clearer story.",
+          "Avoid: do not claim HireKo.ai is cheaper, has better integrations, or has more customers unless that evidence is verified."
+        ],
+        evidence: [
+          "HireVue competitor research supports assessment depth and structured workflow strength.",
+          "HireKo product-gap analysis supports candidate guidance and internal advisor opportunities.",
+          "Market trend notes support demand for decision support and better candidate experience."
+        ],
+        actions: [
+          ...audienceItems,
+          "Use this talk track: HireVue is strong for assessment workflows; HireKo.ai is being developed as a guided recruiting intelligence and decision-support layer.",
+          "Ask the customer which outcome matters most: skill validation, candidate completion, faster decisions, or roadmap/product insight."
+        ],
+        risks: [
+          "Do not attack HireVue or make unsupported claims.",
+          "Be clear that this prototype is research-driven and should be validated before external positioning."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function recommendedProductImprovements(context, evidence, confidence) {
+      const sorted = [...research.roadmap].sort((a, b) => priorityScore(b) - priorityScore(a));
+      const top = sorted.slice(0, 4);
+      const audienceActions = {
+        Leadership: ["Approve discovery for the top two improvements before committing full roadmap budget.", "Use customer value, strategic value, and implementation risk as the decision filters."],
+        Product: ["Turn each improvement into a problem statement, MVP scope, success metric, and validation interview plan.", "Prototype candidate guidance first because it directly solves a visible onboarding gap."],
+        Sales: ["Use the top improvements as discovery questions in customer calls.", "Connect each feature to a buyer pain: candidate drop-off, trust, scheduling effort, fairness, or technical screening."],
+        Marketing: ["Position the improvements around better candidate experience, trusted remote hiring, and evidence-backed recruiting decisions.", "Avoid saying HireKo.ai already has capabilities that are only roadmap ideas."],
+        Engineering: ["Start with lower-risk workflow improvements before high-risk verification or sourcing automation.", "Create technical spikes for identity verification, AI sourcing, and coding assessments before estimating delivery dates."]
+      };
+
+      return {
+        title: "Recommended Product Improvements",
+        summary: `HireKo.ai should adapt features that improve candidate experience first, then add trust, fairness, sourcing, and technical-screening capabilities after validation. For ${context.audience}, this should guide ${audiences[context.audience]}.`,
+        findings: [
+          `${top[0].feature}: strongest near-term improvement because ${top[0].why}`,
+          `${top[1].feature}: strong workflow improvement because ${top[1].why}`,
+          `${top[2].feature}: useful go-to-market and internal trust improvement because ${top[2].why}`,
+          "Higher-complexity improvements like identity verification, AI sourcing, and coding assessments should be validated before full build commitment."
+        ],
+        evidence: top.map((item) => `${item.feature}: ${item.why} Sources: ${item.sources.join(", ")}.`),
+        actions: [
+          ...(audienceActions[context.audience] || audienceActions.Leadership),
+          "Recommended order: candidate guidance, self-scheduling, evidence labels, then trust/fairness/sourcing after validation."
+        ],
+        risks: [
+          "Building too many competitor-inspired features at once can dilute HireKo.ai's core positioning.",
+          "Verification, sourcing, and assessment features can create privacy, data-quality, and engineering complexity if rushed."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function featuresToAvoid(context, evidence, confidence) {
+      const avoidItems = [
+        {
+          title: "Do not copy every competitor feature immediately",
+          reason: "HireVue, Talview, Spark Hire, Recruit41, Interviewing.io, and Coderbyte each own different strengths; copying all of them would create roadmap overload."
+        },
+        {
+          title: "Do not build full AI sourcing before validating data quality and sourcing channels",
+          reason: "Recruit41 shows sourcing is valuable, but it is high effort and depends on reliable candidate data, matching logic, and integrations."
+        },
+        {
+          title: "Do not rush heavy proctoring without privacy and compliance review",
+          reason: "Talview shows trust controls matter, but facial, voice, identity, and anti-cheat workflows require careful security and fairness review."
+        },
+        {
+          title: "Do not promise assessment parity with HireVue or Coderbyte too early",
+          reason: "Game-based and coding assessments can be valuable, but deep assessment quality needs content design, scoring validation, and technical maintenance."
+        }
+      ];
+      const audienceActions = {
+        Leadership: ["Keep investment focused on a few validated bets instead of feature parity.", "Ask whether each avoided feature protects strategy, budget, and market focus."],
+        Product: ["Use customer discovery to separate true user problems from nice-to-have competitor ideas.", "Put high-risk ideas in research or Later instead of Now."],
+        Sales: ["Do not promise roadmap items as live capabilities.", "Use honest positioning: HireKo.ai is focused on guided recruiting intelligence and practical workflow improvements."],
+        Marketing: ["Avoid external claims about features that are not shipped or verified.", "Message future capabilities as roadmap direction only when approved."],
+        Engineering: ["Flag high-risk features that need security, data governance, integrations, or model evaluation.", "Request technical spikes before accepting commitments for sourcing, proctoring, or assessment depth."]
+      };
+
+      return {
+        title: "Features HireKo.ai Should Not Consider Immediately",
+        summary: `HireKo.ai should not chase every competitor feature at once. The safer strategy is to avoid high-risk or low-evidence work until the team validates customer demand, data needs, privacy impact, and engineering effort.`,
+        findings: avoidItems.map((item) => `${item.title}: ${item.reason}`),
+        evidence: [
+          "AI sourcing has high customer and strategic value but also high effort and risk in the roadmap scoring.",
+          "Identity verification and anti-cheat proctoring are enterprise-relevant but require privacy, security, and fairness review.",
+          "Coding and game-based assessments need validated question design, scoring logic, and role-specific content quality.",
+          "Competitor research shows strong category examples, but it does not prove HireKo.ai should copy every capability."
+        ],
+        actions: [
+          ...(audienceActions[context.audience] || audienceActions.Leadership),
+          "Keep these items in Next or Later until evidence, technical feasibility, and buyer demand are clearer."
+        ],
+        risks: [
+          "Avoiding a feature forever could create a future gap if the market makes it standard.",
+          "The recommendation is directional because this prototype uses structured research, not live customer data."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function competitiveAdvantagesResponse(context, evidence, confidence) {
+      const hireko = research.companies.find((item) => item.company === "HireKo.ai");
+      return {
+        title: "HireKo.ai Competitive Advantages",
+        summary: `HireKo.ai's strongest advantage is not copying one competitor feature. It is combining product research, competitive intelligence, candidate guidance ideas, and evidence-backed recommendations into one internal decision-support advisor.`,
+        findings: [
+          "Strategic advantage: HireKo.ai can turn static competitor research into a reusable product intelligence assistant.",
+          "Candidate-experience advantage: the AI candidate guidance assistant directly solves first-time user confusion and drop-off risk.",
+          "Cross-functional advantage: leadership, product, sales, marketing, and engineering can use the same research base with different lenses.",
+          "Trust advantage: evidence labels, confidence levels, and source notes make recommendations easier to review than unsupported AI output."
+        ],
+        evidence: [
+          `HireKo.ai record: ${hireko.differentiators.join(", ")}.`,
+          "Product-gap research identified candidate guidance as an original improvement idea.",
+          "Version 2 testing requirement supports evidence-backed recommendations, roadmap thinking, and reusable prompt workflows."
+        ],
+        actions: [
+          "Position HireKo.ai around guided decision support and candidate experience, not only interview automation.",
+          "Use competitor-specific battlecards to show where HireKo.ai wins and where it still needs roadmap investment.",
+          "Keep the evidence-backed format as a core differentiator in demos."
+        ],
+        risks: [
+          "Advantages should be validated with real users and customer feedback before external claims.",
+          "Competitors may add similar advisor-style features, so HireKo.ai should keep improving the knowledge base."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function enterpriseCompetitorResponse(context, evidence, confidence) {
+      return {
+        title: "Strongest Competitors For Enterprise Recruiting",
+        summary: "For enterprise recruiting, HireVue and Talview look like the strongest benchmarks in the current research: HireVue for assessment maturity and Talview for remote hiring trust, verification, and proctoring.",
+        findings: [
+          "HireVue is strongest where buyers care about structured interviews, assessments, and skill validation.",
+          "Talview is strongest where buyers care about identity verification, anti-cheat controls, and large-scale remote hiring integrity.",
+          "Spark Hire is a workflow benchmark for scheduling and async interview logistics, but not the strongest overall enterprise benchmark in this research.",
+          "Recruit41, Interviewing.io, and Coderbyte are important category references for sourcing, fairness, and technical screening."
+        ],
+        evidence: [
+          "HireVue research supports assessment depth as a key competitive strength.",
+          "Talview research supports verification and proctoring as enterprise trust capabilities.",
+          "Spark Hire, Recruit41, Interviewing.io, and Coderbyte show specialized capabilities that may become buyer expectations."
+        ],
+        actions: [
+          "Use HireVue as the primary assessment benchmark and Talview as the trust/security benchmark.",
+          "For enterprise roadmap planning, prioritize candidate guidance and scheduling first, then validate identity verification and assessment depth.",
+          "Prepare sales messaging that admits where enterprise competitors are mature while explaining HireKo.ai's advisor and candidate-support direction."
+        ],
+        risks: [
+          "Enterprise strength is based on feature research, not verified market share or customer count.",
+          "Do not claim a competitor is the market leader unless HireKo.ai has verified external evidence."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function industryStandardsResponse(context, evidence, confidence) {
+      return {
+        title: "Capabilities Becoming Industry Standards",
+        summary: "The research suggests candidate self-scheduling, structured skill assessment, identity verification, anti-cheat controls, sourcing support, fairness workflows, and candidate guidance are moving toward standard expectations in AI recruiting platforms.",
+        findings: [
+          "Scheduling automation is becoming table-stakes because it removes recruiter-candidate coordination friction.",
+          "Skill and coding assessments are becoming expected for roles where resumes do not prove ability.",
+          "Identity verification and anti-cheat controls are becoming more important because remote hiring creates proxy and deepfake risk.",
+          "Candidate guidance is a practical standard HireKo.ai can own because it improves completion and reduces confusion."
+        ],
+        evidence: [
+          "Spark Hire research supports self-scheduling and time-zone automation.",
+          "HireVue and Coderbyte research support structured skill and coding assessments.",
+          "Talview research supports verification and proctoring.",
+          "Interviewing.io research supports anonymous interviewing and fairness-oriented workflows."
+        ],
+        actions: [
+          "Treat self-scheduling and candidate guidance as near-term product expectations.",
+          "Track trust, assessment, sourcing, and fairness features as Next/Later roadmap areas.",
+          "Update the advisor knowledge base whenever competitors release new standard capabilities."
+        ],
+        risks: [
+          "Not every standard feature should be built immediately; effort, risk, and customer value still matter.",
+          "Industry-standard status should be validated with customer conversations and release-note monitoring."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function industryTrendsResponse(context, evidence, confidence) {
+      return {
+        title: "AI Recruiting Trends To Watch",
+        summary: "HireKo.ai should watch six trends: guided candidate experience, remote hiring trust, skill-based evaluation, AI sourcing, fairness-by-design, and always-on competitive intelligence.",
+        findings: [
+          "Candidate experience is becoming a differentiator because confusing hiring workflows increase drop-off.",
+          "Remote hiring trust is becoming more important as AI deepfakes and proxy candidates increase risk.",
+          "Skill-based evaluation is growing because resumes and simple Q&A do not always show real ability.",
+          "AI recruiting products are expanding from single workflow tools into broader intelligence and decision-support systems."
+        ],
+        evidence: [
+          "HireKo product-gap analysis supports candidate guidance.",
+          "Talview research supports trust and verification trends.",
+          "HireVue and Coderbyte research support assessment and skill validation trends.",
+          "Week 6 requirements support automated competitor monitoring, trend tracking, release-note tracking, and customer feedback analysis."
+        ],
+        actions: [
+          "Add trend monitoring as a future advisor capability.",
+          "Create a monthly update workflow for competitor releases, customer feedback, and roadmap changes.",
+          "Use the trends to guide Now, Next, Later roadmap decisions."
+        ],
+        risks: [
+          "Trend claims should be supported with updated sources before leadership decisions.",
+          "The prototype is not connected to live web monitoring yet."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function salesObjectionsResponse(context, evidence, confidence) {
+      return {
+        title: "Likely Sales Objections And Responses",
+        summary: "Sales should answer competitor questions honestly: acknowledge where competitors are strong, then connect HireKo.ai to guided candidate experience, evidence-backed recommendations, and practical recruiting intelligence.",
+        findings: [
+          "HireVue objection: customers may ask about assessment maturity. Response: acknowledge HireVue's strength and explain HireKo.ai's advisor and candidate guidance focus.",
+          "Talview objection: customers may ask about proctoring and identity verification. Response: treat this as a trust roadmap area, not a shipped claim unless verified.",
+          "Spark Hire objection: customers may ask about self-scheduling. Response: recommend it as a near-term workflow improvement for HireKo.ai.",
+          "Recruit41 objection: customers may ask about sourcing. Response: explain that AI sourcing is a strategic expansion area requiring data and integration validation."
+        ],
+        evidence: [
+          "Competitor research identifies each platform's strongest capability area.",
+          "HireKo.ai roadmap scoring separates high-value quick wins from higher-risk long-term capabilities."
+        ],
+        actions: [
+          "Prepare short battlecards for HireVue, Talview, Spark Hire, Recruit41, Interviewing.io, and Coderbyte.",
+          "Avoid unsupported claims about pricing, customer count, integrations, or certifications.",
+          "Ask discovery questions before positioning: what matters more to the buyer: trust, speed, candidate experience, assessment depth, or sourcing?"
+        ],
+        risks: [
+          "Overpromising future roadmap features can damage trust.",
+          "Sales messaging should be reviewed before external use."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function implementationGuidanceResponse(context, evidence, confidence) {
+      return {
+        title: "Implementation Guidance",
+        summary: "HireKo.ai should implement low-risk, high-value workflow improvements first, then run technical spikes for high-risk AI, verification, sourcing, and assessment capabilities.",
+        findings: [
+          "Start with the candidate guidance assistant because it can be prototyped with structured content and simple chat flows.",
+          "Add self-scheduling after validating calendar and time-zone requirements.",
+          "Treat identity verification, anti-cheat proctoring, AI sourcing, and coding assessments as technical spikes before roadmap commitment.",
+          "Production Version 3 should connect the advisor to a maintained knowledge base instead of relying only on static JavaScript data."
+        ],
+        evidence: [
+          "Roadmap scoring marks candidate guidance and evidence labels as lower effort than sourcing or proctoring.",
+          "Talview-style verification and Recruit41-style sourcing require security, privacy, data quality, and integration planning.",
+          "Week 6 future enhancements include product documentation integration, customer feedback analysis, trend monitoring, and release-note tracking."
+        ],
+        actions: [
+          "Build the candidate guidance MVP first.",
+          "Create engineering spikes for verification, sourcing, assessment scoring, and knowledge-base integration.",
+          "Define success metrics: answer relevance, completion rate, time saved, and sales/product usefulness."
+        ],
+        risks: [
+          "A static prototype can look smart but become stale without maintenance.",
+          "AI-related features need governance, evaluation, and source control before production use."
+        ],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function competitorComparison(context, evidence, confidence) {
+      const hireko = research.companies.find((item) => item.company === "HireKo.ai");
+      const competitor = research.companies.find((item) => item.company === context.competitor) || evidence.records.find((item) => item.company !== "HireKo.ai");
+      if (!competitor) return renderUncertainty(context, evidence, confidence);
+      return {
+        title: `Competitor Comparison: HireKo.ai vs ${competitor.company}`,
+        summary: `HireKo.ai should compare itself with ${competitor.company} by separating verified strengths, known gaps, and strategic opportunities.`,
+        findings: [
+          `HireKo strengths: ${hireko.strengths.join(", ")}.`,
+          `${competitor.company} strengths: ${competitor.strengths.join(", ")}.`,
+          `HireKo gaps: ${hireko.weaknesses.join(", ")}.`,
+          `${competitor.company} gaps: ${competitor.weaknesses.join(", ")}.`,
+          `Shared capabilities: ${hireko.coreCapabilities.filter((capability) => competitor.coreCapabilities.includes(capability)).join(", ") || "No exact shared capability labels in the structured records."}`,
+          `Unique differentiators: HireKo.ai has ${hireko.differentiators.join(", ")}; ${competitor.company} has ${competitor.differentiators.join(", ")}.`
+        ],
+        evidence: [`${competitor.company} record: ${competitor.observations.join(" ")}`, `HireKo record: ${hireko.observations.join(" ")}`],
+        actions: [
+          `Use ${competitor.company} as the benchmark for ${competitor.coreCapabilities.slice(0, 2).join(" and ")}.`,
+          "Position HireKo.ai around evidence-backed decision support and candidate guidance.",
+          "Convert this comparison into a sales or product battlecard."
+        ],
+        risks: ["Do not claim pricing, customer wins, specific integrations, or certifications unless separately verified."],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function featureGapAnalysis(context, evidence, confidence) {
+      const rows = research.roadmap.map((item) => ({
+        gap: item.feature,
+        competitor: item.sources.find((source) => source.includes("competitor")) || item.sources[0],
+        problem: item.why,
+        implementation: `Start with an MVP for ${item.feature}.`,
+        impact: item.customerValue >= 5 ? "High" : "Medium",
+        effort: item.effort >= 5 ? "High" : item.effort >= 3 ? "Medium" : "Low",
+        priority: Math.max(1, Math.min(5, Math.round(priorityScore(item) / 3)))
+      }));
+      return {
+        title: "Feature Gap Analysis",
+        summary: "The strongest product gaps are candidate guidance, scheduling automation, trust controls, fairness workflows, sourcing, and technical assessments.",
+        findings: rows.map((row) => `${row.gap}: reference ${row.competitor}; expected impact ${row.impact}; estimated effort ${row.effort}; priority ${row.priority}/5.`),
+        evidence: research.roadmap.map((item) => `${item.feature}: ${item.why} Sources: ${item.sources.join(", ")}.`),
+        actions: ["Start with high-value medium-effort items.", "Validate higher-risk items with engineering before committing roadmap dates.", "Use priority scores as discussion inputs, not final decisions."],
+        risks: ["Estimated effort is directional only and requires engineering sizing.", "Some competitor references need deeper verification before production planning."],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function swotAnalysis(context, evidence, confidence) {
+      return {
+        title: "SWOT Analysis",
+        summary: "HireKo.ai can use the advisor as a strategic intelligence layer while acknowledging that production readiness requires live data, governance, and validation.",
+        findings: [
+          "Strengths: research-backed product direction, cross-functional usefulness, candidate guidance opportunity.",
+          "Weaknesses: current prototype is rule-based, uses seeded research, and has unknown competitor details.",
+          "Opportunities: self-scheduling, identity verification, anonymous interviews, AI sourcing, coding assessments, automated monitoring.",
+          "Threats: competitors already show strength in assessments, verification, scheduling, sourcing, and technical screening."
+        ],
+        evidence: evidence.records.map((record) => `${record.company}: ${record.differentiators.join(", ")}.`),
+        actions: ["Use SWOT as an executive summary slide.", "Map opportunities into Now / Next / Later roadmap.", "Collect missing data before final investment decisions."],
+        risks: ["SWOT should not be treated as market proof without continued research."],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function salesBattleCard(context, evidence, confidence) {
+      const competitor = research.companies.find((item) => item.company === context.competitor) || evidence.records.find((item) => item.company !== "HireKo.ai");
+      const name = competitor ? competitor.company : "the selected competitor";
+      return {
+        title: `Sales Battle Card: ${name}`,
+        summary: `Sales should acknowledge ${name}'s strongest area, then position HireKo.ai as a research-backed product advisor and recruiting decision-support tool.`,
+        findings: [
+          `Competitor overview: ${competitor ? competitor.overview : "No specific competitor selected."}`,
+          `Where HireKo wins: evidence-backed recommendations, candidate guidance opportunity, cross-functional internal advisor use.`,
+          `Where the competitor wins: ${competitor ? competitor.strengths.join(", ") : "select a competitor for details"}.`,
+          "Recommended positioning: HireKo.ai helps teams make faster product and hiring strategy decisions from structured research.",
+          "Likely objections: Is this live AI? Is competitor data verified? Does it include pricing or integrations?",
+          "Suggested responses: It is a transparent prototype using structured research; unsupported claims are clearly marked unknown.",
+          "Sales questions to ask: Which workflow causes the most hiring friction? Which competitor is most often mentioned? Which decision needs evidence fastest?",
+          "Claims not to make: do not claim verified pricing, customer names, market share, security certifications, or integrations."
+        ],
+        evidence: evidence.records.map((record) => `${record.company}: ${record.sources.map((source) => source.label).join(", ")}.`),
+        actions: ["Use this battlecard before competitor calls.", "Add verified customer proof only after approval.", "Keep objections and responses updated from sales feedback."],
+        risks: ["Overclaiming unsupported facts would reduce trust."],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function featurePrioritization(context, evidence, confidence) {
+      const sorted = [...research.roadmap].sort((a, b) => priorityScore(b) - priorityScore(a));
+      return {
+        title: "Feature Prioritization",
+        summary: "Priority score = customer value x2 + strategic value x2 + evidence strength - effort - risk. Higher scores should be discussed first.",
+        findings: sorted.map((item, index) => `${index + 1}. ${item.feature}: score ${priorityScore(item)}; recommended order ${index + 1}.`),
+        table: sorted,
+        evidence: sorted.map((item) => `${item.feature}: ${item.why}`),
+        actions: ["Review top three items with product and sales.", "Ask engineering to validate effort and risk.", "Re-score after customer feedback."],
+        risks: ["Scores are transparent but directional; they are not a substitute for discovery and technical sizing."],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function roadmapResponse(context, evidence, confidence) {
+      const groups = { Now: [], Next: [], Later: [] };
+      research.roadmap.forEach((item) => groups[roadmapCategory(item)].push(item));
+      return {
+        title: "Now / Next / Later Roadmap",
+        summary: "The roadmap groups high-value lower-effort items first, medium-term strategic items next, and complex or research-dependent capabilities later.",
+        findings: Object.entries(groups).map(([stage, items]) => `${stage}: ${items.map((item) => `${item.feature} because ${item.why}`).join(" ")}`),
+        evidence: research.roadmap.map((item) => `${item.feature}: evidence from ${item.sources.join(", ")}.`),
+        actions: ["Build Now items as MVP improvements.", "Validate Next items with enterprise requirements and engineering scope.", "Keep Later items in research until data and integrations are clearer."],
+        risks: ["Roadmap order should be revisited after customer validation and implementation estimates."],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function marketingPositioning(context, evidence, confidence) {
+      return {
+        title: "Marketing Positioning",
+        summary: "Position HireKo.ai as a research-driven AI recruiting intelligence assistant that helps teams turn competitor and product insights into decisions.",
+        findings: [
+          "Differentiator: evidence-backed internal decision support, not just a point recruiting feature.",
+          "Campaign idea: From static research to living product intelligence.",
+          "Messaging pillar: candidate experience, trustworthy recommendations, competitive clarity, roadmap confidence."
+        ],
+        evidence: evidence.records.map((record) => `${record.company}: ${record.differentiators.join(", ")}.`),
+        actions: ["Create landing copy around strategic recruiting intelligence.", "Build audience-specific messaging for leadership, product, sales, marketing, and engineering.", "Avoid unsupported claims about market share or customers."],
+        risks: ["Messaging should be validated with actual buyer language before external use."],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function userStoryResponse(context, evidence, confidence) {
+      return {
+        title: "User Story",
+        summary: "A strong first user story should focus on the observed candidate navigation and guidance gap.",
+        findings: [
+          "User story: As a first-time candidate, I want clear navigation back to the HireKo homepage so that I do not become stuck after entering TalentCast.",
+          "User problem: first-time users may not know where to go next or how to complete the workflow.",
+          "Acceptance criteria: visible navigation, clear next-step guidance, help prompt, and completion confirmation.",
+          "Business value: lower candidate drop-off and better candidate experience.",
+          "Success metric: reduced abandonment, fewer help requests, and higher interview completion rate.",
+          "Risks or dependencies: product navigation ownership, UX testing, and content accuracy."
+        ],
+        evidence: ["HireKo product-gap analysis identified in-platform candidate guidance as a real improvement opportunity."],
+        actions: ["Prototype the guidance flow.", "Test with first-time users.", "Measure completion rate and drop-off points."],
+        risks: ["Do not assume the exact drop-off rate without analytics data."],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function executiveSummary(context, evidence, confidence) {
+      return {
+        title: "Executive Summary",
+        summary: "HireKo.ai can use Version 2 as a trustworthy internal decision-support prototype that converts competitor research into repeatable recommendations.",
+        findings: [
+          "Strategic value: makes research reusable across teams.",
+          "Market opportunity: connects assessment, trust, scheduling, sourcing, fairness, and technical screening into one advisory layer.",
+          "Investment priority: start with candidate guidance, scheduling, and sales enablement before complex integrations.",
+          "Competitive risk: established platforms already own specific categories, so HireKo.ai needs clear differentiation."
+        ],
+        evidence: evidence.records.map((record) => `${record.company}: ${record.overview}`),
+        actions: ["Use Version 2 for internal demos.", "Collect feedback from leadership, product, sales, marketing, and engineering.", "Plan production work around live data, governance, and validation."],
+        risks: ["The prototype is not a live AI model and should not be presented as real-time competitive intelligence."],
+        confidence,
+        sources: sourceList(evidence)
+      };
+    }
+
+    function renderUncertainty(context, evidence, confidence) {
+      return {
+        title: "Insufficient Evidence",
+        summary: "I’m sorry, but I don’t have enough reliable information to answer that question right now. Please try rephrasing your question, provide more details, or ask about HireKo.ai, competitors, market trends, product strategy, or recruitment technology.",
+        findings: ["The advisor could not find enough reliable evidence in the structured research for this question.", "Pricing, integrations, customers, statistics, certifications, and market share must not be invented."],
+        evidence: evidence.records.length ? evidence.records.map((record) => `${record.company}: available but incomplete.`) : ["No relevant record found."],
+        actions: ["Add verified research records.", "Update source metadata.", "Ask a narrower question or choose a specific competitor."],
+        risks: ["Answering without evidence could create hallucinated or misleading claims."],
+        confidence: { level: "Low Confidence", className: "confidence-low", reason: "Incomplete or unsupported evidence." },
+        sources: sourceList(evidence)
+      };
+    }
+
+    function generateResponse(question, audience, selectedCompetitor, selectedMode) {
+      const competitor = detectCompetitor(question, selectedCompetitor);
+      const intent = detectIntent(question, selectedMode);
+      const topics = detectTopics(question);
+      const evidence = retrieveEvidence(question, competitor, topics);
+      const confidence = calculateConfidence(evidence);
+      const context = { question, audience, competitor, intent, topics };
+
+      if (intent === "Greeting") return greetingResponse(audience);
+      if (!isInAdvisorScope(question)) return renderUncertainty(context, evidence, confidence);
+      if (hasUnsupportedAsk(question) && evidence.records.length < 2) return renderUncertainty(context, evidence, confidence);
+
+      const modeHandlers = {
+        "Market Opportunities": marketOpportunitiesResponse,
+        "Competitive Risks": competitiveRisksResponse,
+        "HireVue Customer Response": hireVueCustomerResponse,
+        "Recommended Product Improvements": recommendedProductImprovements,
+        "Features To Avoid": featuresToAvoid,
+        "Competitive Advantages": competitiveAdvantagesResponse,
+        "Enterprise Competitor": enterpriseCompetitorResponse,
+        "Industry Standards": industryStandardsResponse,
+        "Industry Trends": industryTrendsResponse,
+        "Sales Objections": salesObjectionsResponse,
+        "Implementation Guidance": implementationGuidanceResponse,
+        "Competitor Comparison": competitorComparison,
+        "Feature Gap Analysis": featureGapAnalysis,
+        "SWOT Analysis": swotAnalysis,
+        "Sales Battle Card": salesBattleCard,
+        "Feature Prioritization": featurePrioritization,
+        "Now / Next / Later Roadmap": roadmapResponse,
+        "Marketing Positioning": marketingPositioning,
+        "User Story": userStoryResponse,
+        "Executive Summary": executiveSummary
+      };
+
+      return (modeHandlers[intent] || makeBaseResponse)(context, evidence, confidence);
+    }
+
+    function textList(items) {
+      return items.map((item) => `- ${item}`).join("\n");
+    }
+
+    function answerToText(answer) {
+      return [
+        answer.title,
+        `Summary\n${answer.summary}`,
+        `Key Findings\n${textList(answer.findings)}`,
+        `Supporting Evidence\n${textList(answer.evidence)}`,
+        `Recommended Actions\n${textList(answer.actions)}`,
+        `Potential Risks\n${textList(answer.risks)}`,
+        `Confidence Level\n${answer.confidence.level}: ${answer.confidence.reason}`,
+        `Sources Used\n${textList(answer.sources.length ? answer.sources : ["No source available"])}`
+      ].join("\n\n");
+    }
+
+    function addUserMessage(text) {
+      const row = document.createElement("div");
+      row.className = "message-row user";
+      const bubble = document.createElement("div");
+      bubble.className = "message user";
+      bubble.textContent = text;
+      row.appendChild(bubble);
+      chatWindow.appendChild(row);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function addAssistantMessage(text) {
+      const row = document.createElement("div");
+      row.className = "message-row assistant";
+      const bubble = document.createElement("div");
+      bubble.className = "message assistant";
+      bubble.textContent = text;
+      row.appendChild(bubble);
+      chatWindow.appendChild(row);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function renderList(items) {
+      const ul = document.createElement("ul");
+      items.forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        ul.appendChild(li);
+      });
+      return ul;
+    }
+
+    function renderTable(items) {
+      const table = document.createElement("table");
+      table.innerHTML = "<thead><tr><th>Feature</th><th>Customer Value</th><th>Strategic Value</th><th>Evidence Strength</th><th>Estimated Effort</th><th>Risk</th><th>Priority Score</th><th>Recommended Order</th></tr></thead>";
+      const tbody = document.createElement("tbody");
+      items.forEach((item, index) => {
+        const tr = document.createElement("tr");
+        [item.feature, item.customerValue, item.strategicValue, item.evidenceStrength, item.effort, item.risk, priorityScore(item), index + 1].forEach((value) => {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      return table;
+    }
+
+    function addSection(card, title, content, options = {}) {
+      const block = document.createElement("div");
+      block.className = `section-block ${options.className || ""}`;
+      const h3 = document.createElement("h3");
+      h3.textContent = title;
+      block.appendChild(h3);
+
+      if (options.details) {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = options.summaryLabel || title;
+        details.appendChild(summary);
+        details.appendChild(Array.isArray(content) ? renderList(content) : document.createTextNode(content));
+        block.appendChild(details);
+      } else if (options.table) {
+        block.appendChild(renderTable(content));
+      } else if (Array.isArray(content)) {
+        block.appendChild(renderList(content));
+      } else {
+        const p = document.createElement("p");
+        p.textContent = content;
+        block.appendChild(p);
+      }
+      card.appendChild(block);
+    }
+
+    function addAssistantAnswer(answer) {
+      lastAnswerText = answerToText(answer);
+      const row = document.createElement("div");
+      row.className = "message-row assistant";
+      const card = document.createElement("div");
+      card.className = "response-card";
+
+      const title = document.createElement("div");
+      title.className = "response-title";
+      title.textContent = answer.title;
+      card.appendChild(title);
+
+      addSection(card, "Summary", answer.summary);
+      addSection(card, "Key Findings", answer.findings);
+      addSection(card, "Supporting Evidence", answer.evidence, { details: true, summaryLabel: "Expand evidence" });
+      if (answer.table) addSection(card, "Feature Prioritization Table", answer.table, { table: true });
+      addSection(card, "Recommended Actions", answer.actions);
+      addSection(card, "Potential Risks", answer.risks);
+      addSection(card, "Confidence Level", `${answer.confidence.level}: ${answer.confidence.reason}`, { className: answer.confidence.className });
+      addSection(card, "Sources Used", answer.sources.length ? answer.sources : ["No source available"], { details: true, summaryLabel: "Expand sources" });
+
+      const actionBlock = document.createElement("div");
+      actionBlock.className = "section-block";
+      const copyBtn = document.createElement("button");
+      copyBtn.className = "action-btn secondary";
+      copyBtn.type = "button";
+      copyBtn.textContent = "Copy answer";
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(lastAnswerText);
+          copyBtn.textContent = "Copied";
+        } catch (error) {
+          copyBtn.textContent = "Copy failed";
+        }
+        setTimeout(() => { copyBtn.textContent = "Copy answer"; }, 1500);
+      });
+      actionBlock.appendChild(copyBtn);
+      card.appendChild(actionBlock);
+
+      row.appendChild(card);
+      chatWindow.appendChild(row);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function setLoading(isLoading) {
+      sendBtn.disabled = isLoading;
+      sendBtn.textContent = isLoading ? "Thinking..." : "Send";
+    }
+
+    function updateContext() {
+      selectedContext.innerHTML = "";
+      [audienceSelect.value, competitorSelect.value, modeSelect.value].forEach((value) => {
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        pill.textContent = value;
+        selectedContext.appendChild(pill);
+      });
+    }
+
+    function renderPromptLibrary() {
+      promptLibraryNode.innerHTML = "";
+      Object.entries(promptLibrary).forEach(([category, prompts]) => {
+        const label = document.createElement("div");
+        label.className = "prompt-label";
+        label.textContent = category;
+        promptLibraryNode.appendChild(label);
+        const group = document.createElement("div");
+        group.className = "prompt-group";
+        prompts.forEach((prompt) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "prompt-chip";
+          button.textContent = prompt;
+          button.addEventListener("click", () => {
+            chatInput.value = prompt;
+            chatInput.focus();
+          });
+          group.appendChild(button);
+        });
+        promptLibraryNode.appendChild(group);
+      });
+    }
+
+    function showEmptyState() {
+      chatWindow.innerHTML = "";
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "Hi there! I’m your AI Product Advisor. How can I help you today?";
+      chatWindow.appendChild(empty);
+    }
+
+    function sendMessage() {
+      const message = chatInput.value.trim();
+      if (!message) {
+        errorText.style.display = "block";
+        return;
+      }
+      errorText.style.display = "none";
+      if (chatWindow.querySelector(".empty-state")) chatWindow.innerHTML = "";
+      addUserMessage(message);
+      chatInput.value = "";
+
+      if (detectIntent(message, modeSelect.value) === "Greeting") {
+        addAssistantMessage("Hi there! How can I help? You can ask me about HireKo.ai competitors, market opportunities, competitive risks, product roadmap, feature ideas, or sales positioning.");
+        return;
+      }
+
+      setLoading(true);
+      const thinking = document.createElement("div");
+      thinking.className = "message-row assistant";
+      thinking.innerHTML = '<div class="message assistant thinking">Thinking through the research...</div>';
+      chatWindow.appendChild(thinking);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+
+      setTimeout(() => {
+        thinking.remove();
+        const answer = generateResponse(message, audienceSelect.value, competitorSelect.value, modeSelect.value);
+        addAssistantAnswer(answer);
+        setLoading(false);
+      }, 1800);
+    }
+
+    chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage();
+    });
+
+    chatInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+    clearBtn.addEventListener("click", showEmptyState);
+    [audienceSelect, competitorSelect, modeSelect].forEach((select) => select.addEventListener("change", updateContext));
+
+    renderPromptLibrary();
+    updateContext();
+    showEmptyState();
+  </script>
+</body>
+</html>
